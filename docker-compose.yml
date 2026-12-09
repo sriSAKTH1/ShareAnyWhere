@@ -1,0 +1,30 @@
+services:
+  shareflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - APP_URL=http://localhost:3000
+      - STUN_SERVERS=stun:localhost:3478,stun:stun.l.google.com:19302
+      - TURN_SERVER_URL=turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp
+      - TURN_SHARED_SECRET=${TURN_SHARED_SECRET:-replace_with_high_entropy_turn_secret}
+      - TURN_REALM=shareflow.local
+      - ALLOWED_ORIGINS=http://localhost:3000
+    depends_on:
+      - coturn
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.6.2-alpine
+    network_mode: "host"
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --static-auth-secret=${TURN_SHARED_SECRET:-replace_with_high_entropy_turn_secret}
+    restart: unless-stopped

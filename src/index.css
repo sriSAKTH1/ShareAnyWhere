@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Notion-style light palette */
+    --notion-bg: #F7F6F3;
+    --notion-surface: #FFFFFF;
+    --notion-callout: #F1F1EF;
+    --notion-border: #E9E9E7;
+    --notion-text: #37352F;
+    --notion-muted: #787774;
+  }
+
+  .dark {
+    /* Notion-style dark palette */
+    --notion-bg: #191919;
+    --notion-surface: #202020;
+    --notion-callout: #252525;
+    --notion-border: #2F2F2F;
+    --notion-text: #FFFFFFCF;
+    --notion-muted: #9B9A97;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--notion-bg);
+    color: var(--notion-text);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notion-style subtle scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom Leaflet dark mode adjustments */
+.dark .leaflet-container {
+  background: #191919;
+}
+.dark .leaflet-tile-pane {
+  filter: brightness(0.78) invert(1) contrast(1.4) hue-rotate(200deg) saturate(0.45);
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  opacity: 0.75;
+}

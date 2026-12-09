@@ -1,0 +1,6 @@
+{
+  "name": "ShareFlow",
+  "description": "Ephemeral peer-to-peer file sharing and end-to-end encrypted real-time chat via WebRTC DataChannels.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

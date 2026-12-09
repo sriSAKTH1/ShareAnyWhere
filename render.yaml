@@ -1,0 +1,25 @@
+# Render.com Free Tier Blueprint for ShareAnyWhere
+# Gives you a free HTTPS domain: https://shareanywhere.onrender.com (or your chosen service name)
+services:
+  - type: web
+    name: shareanywhere
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STRICT_PROD_ENV
+        value: "true"
+      - key: SESSION_HMAC_SECRET
+        generateValue: true
+      - key: TURN_SHARED_SECRET
+        generateValue: true
+      - key: STUN_SERVERS
+        value: stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302
+      - key: TURN_SERVER_URL
+        value: ""
+      - key: TURN_REALM
+        value: shareanywhere.onrender.com
