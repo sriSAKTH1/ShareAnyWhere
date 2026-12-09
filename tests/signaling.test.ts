@@ -1602,6 +1602,21 @@ test('13. Environment variable validation, crypto.randomBytes(32) secret generat
   assert.equal(stunOnlyIce.turnConfigured, false);
   assert.equal(stunOnlyIce.iceServers.length, 1);
 
+  // 2b. Render auto-generated hex token in TURN_SERVER_URL or STUN_SERVERS falls back cleanly to STUN-only
+  const renderGeneratedEnv = loadAndValidateEnv({
+    NODE_ENV: 'production',
+    RENDER_EXTERNAL_URL: 'https://shareanywhere.onrender.com',
+    ALLOWED_ORIGINS: '0001f7f92c4e9a556ec22ec32e1b74d0',
+    SESSION_HMAC_SECRET: '0001f7f92c4e9a556ec22ec32e1b74d0',
+    STUN_SERVERS: '0001f7f92c4e9a556ec22ec32e1b74d0',
+    TURN_SERVER_URL: '0001f7f92c4e9a556ec22ec32e1b74d0',
+    TURN_SHARED_SECRET: '0001f7f92c4e9a556ec22ec32e1b74d0',
+  });
+  assert.equal(renderGeneratedEnv.turnConfigured, false);
+  assert.equal(renderGeneratedEnv.turnMode, 'stun-only');
+  assert.ok(renderGeneratedEnv.allowedOrigins.includes('https://shareanywhere.onrender.com'));
+  assert.ok(renderGeneratedEnv.stunServers.length >= 2);
+
   // 3. Production strict validation fails safely when required secrets are missing or placeholders
   assert.throws(
     () =>

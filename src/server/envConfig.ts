@@ -134,15 +134,20 @@ export function loadAndValidateEnv(
     );
   }
 
-  const allowedOrigins: string[] =
-    rawOrigins.length > 0 ? [] : [...DEFAULT_DEV_ORIGINS];
+  const allowedOrigins: string[] = [];
 
   for (const originStr of rawOrigins) {
     let parsedUrl: URL;
     try {
       parsedUrl = new URL(originStr);
     } catch {
-      throw new Error(`Invalid URL in ALLOWED_ORIGINS: "${originStr}"`);
+      if (isStrictProd) {
+        throw new Error(`Invalid URL in ALLOWED_ORIGINS: "${originStr}"`);
+      }
+      warnings.push(
+        `Ignored invalid URL in ALLOWED_ORIGINS: "${originStr}". Expected format: https://your-domain.onrender.com`
+      );
+      continue;
     }
     if (
       isStrictProd &&
@@ -155,6 +160,10 @@ export function loadAndValidateEnv(
       );
     }
     allowedOrigins.push(parsedUrl.origin);
+  }
+
+  if (allowedOrigins.length === 0) {
+    allowedOrigins.push(...DEFAULT_DEV_ORIGINS);
   }
 
   // 2. SESSION_HMAC_SECRET
@@ -173,12 +182,18 @@ export function loadAndValidateEnv(
     warnings.push(
       'SESSION_HMAC_SECRET was not provided in env; generated a 256-bit ephemeral secret in memory for this process.'
     );
-  } else {
-    if (rawSessionSecret.length < 32) {
+  } else if (rawSessionSecret.length < 32) {
+    if (isStrictProd) {
       throw new Error(
         'Configuration error: SESSION_HMAC_SECRET must be at least 32 characters (256 bits of hex entropy recommended).'
       );
     }
+    sessionHmacSecret = generateSecureSecretHex(32);
+    sessionHmacSource = 'generated-ephemeral';
+    warnings.push(
+      'SESSION_HMAC_SECRET was shorter than 32 characters; generated a 256-bit ephemeral secret in memory for this process.'
+    );
+  } else {
     sessionHmacSecret = rawSessionSecret;
     sessionHmacSource = 'env';
   }
@@ -189,14 +204,23 @@ export function loadAndValidateEnv(
     .map((s) => s.trim())
     .filter((s) => Boolean(s) && (isStrictProd || !isPlaceholderSecret(s)));
 
-  const stunServers = rawStunList.length > 0 ? rawStunList : [...DEFAULT_STUN_SERVERS];
-  for (const stunUrl of stunServers) {
+  const validStunServers: string[] = [];
+  for (const stunUrl of rawStunList) {
     if (!/^stuns?:[^:\s]+(:\d+)?$/i.test(stunUrl)) {
-      throw new Error(
-        `Invalid STUN server entry in STUN_SERVERS: "${stunUrl}". Expected format: stun:host:port`
+      if (isStrictProd) {
+        throw new Error(
+          `Invalid STUN server entry in STUN_SERVERS: "${stunUrl}". Expected format: stun:host:port`
+        );
+      }
+      warnings.push(
+        `Ignored invalid STUN_SERVERS entry "${stunUrl}" (expected stun:host:port); using default Google STUN servers.`
       );
+      continue;
     }
+    validStunServers.push(stunUrl);
   }
+  const stunServers =
+    validStunServers.length > 0 ? validStunServers : [...DEFAULT_STUN_SERVERS];
 
   // 4, 5, 6. TURN_SERVER_URL, TURN_SHARED_SECRET, TURN_REALM
   const rawTurnUrls = (rawEnv.TURN_SERVER_URL || '')
@@ -208,20 +232,37 @@ export function loadAndValidateEnv(
   for (const url of rawTurnUrls) {
     if (isPlaceholderSecret(url)) continue;
     if (!/^turns?:[^:\s]+(:\d+)?(\?transport=(udp|tcp))?$/i.test(url)) {
-      throw new Error(
-        `Invalid TURN_SERVER_URL entry: "${url}". Expected format: turn:host:port?transport=udp`
+      if (isStrictProd) {
+        throw new Error(
+          `Invalid TURN_SERVER_URL entry: "${url}". Expected format: turn:host:port?transport=udp`
+        );
+      }
+      warnings.push(
+        `Ignored invalid TURN_SERVER_URL entry "${url}" (expected turn:host:port?transport=udp); operating in STUN-only mode.`
       );
+      continue;
     }
     turnServerUrls.push(url);
   }
 
   const rawTurnSecret = rawEnv.TURN_SHARED_SECRET?.trim();
   const hasValidTurnSecret =
-    Boolean(rawTurnSecret) && !isPlaceholderSecret(rawTurnSecret);
+    Boolean(rawTurnSecret) &&
+    !isPlaceholderSecret(rawTurnSecret) &&
+    rawTurnSecret!.length >= 32;
 
-  if (hasValidTurnSecret && rawTurnSecret!.length < 32) {
-    throw new Error(
-      'Configuration error: TURN_SHARED_SECRET must be at least 32 characters when provided.'
+  if (
+    rawTurnSecret &&
+    !isPlaceholderSecret(rawTurnSecret) &&
+    rawTurnSecret.length < 32
+  ) {
+    if (isStrictProd) {
+      throw new Error(
+        'Configuration error: TURN_SHARED_SECRET must be at least 32 characters when provided.'
+      );
+    }
+    warnings.push(
+      'TURN_SHARED_SECRET is shorter than 32 characters; ignoring until a 32+ character secret is provided.'
     );
   }
 
